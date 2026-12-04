@@ -14,6 +14,7 @@ if __name__ == "__main__":
 import webview
 from velopack import GithubSource
 
+from printing import show_print_ui
 from update_gate import UpdateGate
 from version import APP_NAME, APP_VERSION, REPOSITORY_URL
 
@@ -69,8 +70,11 @@ def main() -> None:
         def close(self) -> None:
             window.destroy()
 
+        def print_report(self) -> None:
+            show_print_ui(window)
+
     bridge = Bridge()
-    window.expose(bridge.retry, bridge.close)
+    window.expose(bridge.retry, bridge.close, bridge.print_report)
     webview.start(func=gate.retry, private_mode=True)
 
 

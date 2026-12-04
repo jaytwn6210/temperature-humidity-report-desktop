@@ -59,7 +59,7 @@
       <section class="chart-panel" aria-label="溫濕度趨勢圖"><div class="panel-heading"><div><h2>每週環境趨勢</h2><small>WEEKLY TEMPERATURE & HUMIDITY</small></div><div class="legend"><span><i></i>溫度</span><span><i class="rh"></i>濕度</span><span><i class="bound"></i>允收界限</span></div></div><div id="reports"><div class="placeholder"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16M6 14l4-5 4 3 4-7"/><path d="M4 4v14"/></svg></div><h3>從一份資料，掌握環境變化</h3><p>匯入設備檔案並選擇開始日，即可檢視每週溫濕度趨勢與超標紀錄。</p><div class="empty-steps"><span><b>1</b>匯入檔案</span><span><b>2</b>選擇週期</span><span><b>3</b>檢視報表</span></div></div></div></section>
       <div id="message" role="status" aria-live="polite">尚未載入檔案。請從左側匯入設備資料。</div>
       <section id="exceedances" aria-label="超標紀錄" hidden></section>
-      <footer class="dashboard-footer"><span>ENVIRONMENTAL ANALYTICS · 每週環境品質分析</span><span>資料於本機處理，無需網路連線</span></footer>
+      <footer class="dashboard-footer"><span>ENVIRONMENTAL ANALYTICS · 每週環境品質分析</span><span>資料於本機處理；啟動時需連線檢查更新</span></footer>
     </main>
   </div>
   <!-- Offline ZIP decoder (JSZip 3.10.1, MIT license) is embedded below. -->
@@ -241,7 +241,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     uploadZone.addEventListener('drop',async event=>{await importFile(event.dataTransfer?.files?.[0])});
     weekStart.addEventListener('change',()=>{if(!currentState)return;if(weekStart.value)render(currentState);else promptForStart(currentState)});
     labArea.addEventListener('change',()=>{if(currentState&&weekStart.value)render(currentState)});
-    printButton.addEventListener('click',()=>window.print());
+    printButton.addEventListener('click',async()=>{try{if(window.pywebview?.api?.print_report)await window.pywebview.api.print_report();else window.print()}catch{showMessage('無法開啟列印視窗，請重試。',true)}});
   })();
   </script>
 </body>
