@@ -1,5 +1,6 @@
 __pycache__/
 .venv/
+.upgrade-smoke/
 .pytest_cache/
 build/
 dist/
