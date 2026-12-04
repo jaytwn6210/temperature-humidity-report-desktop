@@ -1,0 +1,31 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','report.html'),'utf8');
+const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+for(const script of scripts)new vm.Script(script);
+function element(){return{value:'',children:[],listeners:{},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn}}}
+const elements={};
+const document={getElementById(id){return elements[id]??=element()},createElement:element,createElementNS:element,createDocumentFragment:element};
+const context={document,TextDecoder,Uint8Array,console};
+vm.createContext(context);
+vm.runInContext(scripts.at(-1),context);
+const header='YYYY/MM/DD,HH:MM:SS,温度(℃),温度状态,湿度(%RH),湿度状态';
+const file=(content,name='sample.csv')=>({name,arrayBuffer:async()=>Buffer.from(content)});
+(async()=>{
+  elements.file.files=[file(header+'\n2026/10/19,12:00:00,25,,60,')];
+  await elements.file.listeners.change();
+  elements['week-start'].value='2026-10-19';
+  elements['week-start'].listeners.change();
+  assert.equal(elements['metric-count'].textContent,'1');
+  elements.file.files=[file('bad,data','broken.csv')];
+  await elements.file.listeners.change();
+  assert.equal(elements['metric-count'].textContent,'1');
+  assert.equal(elements.print.disabled,false);
+  assert.match(elements.message.textContent,/無法辨識/);
+  elements.file.files=[file(header+'\n2026/10/19,12:00:00,36,,80,')];
+  await elements.file.listeners.change();
+  assert.equal(elements['metric-exceed'].textContent,'1');
+  console.log('PASS: desktop HTML syntax, import, failed replacement, successful replacement');
+})().catch(error=>{console.error(error);process.exitCode=1});

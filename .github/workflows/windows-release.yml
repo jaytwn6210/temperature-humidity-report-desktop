@@ -1,0 +1,69 @@
+name: Windows desktop build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install pinned tools
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements-build.txt
+          dotnet tool install --global vpk --version 1.2.161
+      - name: Verify release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = python -c 'from version import APP_VERSION; print(APP_VERSION)'
+          if ('v' + $version -ne '${{ github.ref_name }}') { throw 'Tag and version.py do not match.' }
+      - name: Download previous release feed
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $list = gh release list --limit 1 --json tagName | ConvertFrom-Json
+          if ($list.Count -gt 0) {
+            vpk download github --repoUrl "https://github.com/${{ github.repository }}" --outputDir Releases
+            if ($LASTEXITCODE -ne 0) { throw 'Could not download prior release.' }
+          }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test and package
+        shell: pwsh
+        run: .\build.ps1 -Package
+      - name: Check package contents
+        shell: pwsh
+        run: |
+          $names = Get-ChildItem -Path 'dist\TempHumidityReport' -Recurse -File | Select-Object -ExpandProperty Name
+          if ($names | Where-Object { $_ -match '\.(xlsx|xls|csv|pdf|docx)$' }) { throw 'Source data found in bundle.' }
+          if (-not (Test-Path 'dist\TempHumidityReport\_internal\report.html')) { throw 'Report HTML missing from bundle.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: Releases/*
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --outputDir Releases --publish --tag '${{ github.ref_name }}' --releaseName "溫濕度分析報表 ${{ github.ref_name }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
+        env:
+          VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
