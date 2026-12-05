@@ -17,3 +17,6 @@ Releases/
 *.db
 *.sqlite*
 *.log
+*.pfx
+*.p12
+*.key
