@@ -67,9 +67,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
           $version = python -c 'from version import APP_VERSION; print(APP_VERSION)'
           $setup = Join-Path 'Releases' "Temperauter & Humidity-Setup-v$version.exe"
-          $archive = Join-Path 'Releases' "Temperauter-Humidity-Setup-v$version.zip"
           $setupLabel = "Temperauter & Humidity-Setup-v$version.exe"
-          gh release upload '${{ github.ref_name }}' "$setup#$setupLabel" $archive --clobber
+          gh release upload '${{ github.ref_name }}' "$setup#$setupLabel" --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Named Setup upload failed.' }
         env:
           VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
