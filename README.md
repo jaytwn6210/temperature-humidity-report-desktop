@@ -24,10 +24,4 @@ python -m unittest discover -s tests -v
 
 `v1.0.1` 修正桌面視窗的列印按鈕，改由 WebView2 開啟原生列印預覽。開發時可執行 `python tests/visual_preview.py`，用合成讀數人工檢查圖表與 A4 橫式單頁預覽；此測試程式不會放進安裝包。
 
-公開 Git 倉庫與安裝包只包含程式碼及合成測試資料，不包含設備原始讀數。現有原始資料及工作區中其他檔案均留在原處。已發布的 `v1.0.1` 尚未簽章；Windows 可能顯示未受信任的發行者提示。
-
-## Windows 程式碼簽章
-
-後續正式版本必須使用可供 Windows 驗證的程式碼簽章憑證。標籤發布流程要求 GitHub Actions secrets `WINDOWS_SIGNING_PFX_BASE64`（PFX 檔案的 Base64 內容）及 `WINDOWS_SIGNING_PFX_PASSWORD`；缺少任一項便停止發布，不會產生新的未簽章 Release。憑證只在臨時 runner 匯入，PFX 暫存檔隨即刪除，不得提交到 Git。
-
-若憑證已安全地安裝在本機使用者憑證存放區，且含有私鑰與 Code Signing 用途，可用 `build.ps1 -Package -RequireSigning -SignThumbprint <40 位憑證指紋>` 製作簽章包。Velopack 會在打包期間簽署程式與安裝器；建置腳本會以 SignTool 驗證 Setup 的簽章和時間戳。硬體憑證若無法匯出為 PFX，須改由可存取該裝置的受控建置機執行簽章，不能把私鑰放進 GitHub runner。
+公開 Git 倉庫與安裝包只包含程式碼及合成測試資料，不包含設備原始讀數。現有原始資料及工作區中其他檔案均留在原處。此版本尚未設定程式碼簽章；Windows 可能顯示未受信任的發行者提示。
