@@ -18,6 +18,8 @@ python -m unittest discover -s tests -v
 
 `build.ps1` 產生 PyInstaller `--onedir` 輸出與 Velopack 安裝包。安裝包在 `Releases/`；不可將 `dist/` 內的可執行檔單獨當作正式安裝版，因為它沒有 Velopack 安裝位置。
 
+供使用者下載的安裝檔名稱為 `Temperauter & Humidity-Setup-vX.Y.Z.exe`，由 `version.py` 的版本號自動產生。Velopack 原始命名的 Setup 仍保留供更新與發布工具使用。
+
 ## 發布
 
 單一版本來源為 `version.py`。更新版本後推送程式碼和相同版本的 `vX.Y.Z` 標籤；GitHub Actions 執行測試、建立安裝包與更新包，並發布 Release。首次安裝須下載最新 Release 的 Setup；此前直接使用 HTML 的使用者不會自動收到更新。之後更新由程式啟動時檢查。
