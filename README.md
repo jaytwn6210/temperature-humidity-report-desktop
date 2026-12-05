@@ -18,12 +18,14 @@ python -m unittest discover -s tests -v
 
 `build.ps1` 產生 PyInstaller `--onedir` 輸出與 Velopack 安裝包。安裝包在 `Releases/`；不可將 `dist/` 內的可執行檔單獨當作正式安裝版，因為它沒有 Velopack 安裝位置。
 
-供使用者下載的安裝檔名稱為 `Temperauter & Humidity-Setup-vX.Y.Z.exe`，由 `version.py` 的版本號自動產生。Velopack 原始命名的 Setup 仍保留供更新與發布工具使用。
+供使用者下載的安裝檔名稱為 `Temperauter & Humidity-Setup-vX.Y.Z.exe`，由 `version.py` 的版本號自動產生。Velopack 原始命名的 Setup 仍保留供更新與發布工具使用。GitHub 會將資產檔名中的 ` & ` 改成 `.`，因此 Release 也提供 `Temperauter-Humidity-Setup-vX.Y.Z.zip`，解壓後的 `.exe` 保有指定檔名。
 
 ## 發布
 
 單一版本來源為 `version.py`。更新版本後推送程式碼和相同版本的 `vX.Y.Z` 標籤；GitHub Actions 執行測試、建立安裝包與更新包，並發布 Release。首次安裝須下載最新 Release 的 Setup；此前直接使用 HTML 的使用者不會自動收到更新。之後更新由程式啟動時檢查。
 
 `v1.0.1` 修正桌面視窗的列印按鈕，改由 WebView2 開啟原生列印預覽。開發時可執行 `python tests/visual_preview.py`，用合成讀數人工檢查圖表與 A4 橫式單頁預覽；此測試程式不會放進安裝包。
+
+`v1.0.2` 使用 `assets/Temperature_Humidity.ico` 作為程式執行檔及 Windows 安裝程式圖示，並提供帶版本號的 Setup 檔案名稱。
 
 公開 Git 倉庫與安裝包只包含程式碼及合成測試資料，不包含設備原始讀數。現有原始資料及工作區中其他檔案均留在原處。此版本尚未設定程式碼簽章；Windows 可能顯示未受信任的發行者提示。
