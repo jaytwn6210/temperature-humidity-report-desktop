@@ -17,3 +17,7 @@ Releases/
 *.db
 *.sqlite*
 *.log
+installer-launcher/bin/
+installer-launcher/obj/
+installer-launcher/payload/
+installer-launcher/publish/

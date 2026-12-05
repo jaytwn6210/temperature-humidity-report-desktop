@@ -19,5 +19,18 @@ if ($Package) {
     $setupPath = Join-Path 'Releases' "$appId-win-Setup.exe"
     $namedSetupPath = Join-Path 'Releases' "Temperauter & Humidity-Setup-v$appVersion.exe"
     if (-not (Test-Path -LiteralPath $setupPath)) { throw "Setup not found: $setupPath" }
-    Copy-Item -LiteralPath $setupPath -Destination $namedSetupPath -Force
+    $payloadPath = Join-Path 'installer-launcher' 'payload\VelopackSetup.exe'
+    New-Item -ItemType Directory -Path (Split-Path $payloadPath) -Force | Out-Null
+    try {
+        Copy-Item -LiteralPath $setupPath -Destination $payloadPath -Force
+        dotnet publish 'installer-launcher\TempHumiditySetup.csproj' -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o 'installer-launcher\publish'
+        if ($LASTEXITCODE -ne 0) { throw 'Installer launcher build failed.' }
+        $launcherPath = Join-Path 'installer-launcher' 'publish\TempHumiditySetup.exe'
+        & $launcherPath --verify-payload
+        if ($LASTEXITCODE -ne 0) { throw 'Installer launcher payload verification failed.' }
+        Copy-Item -LiteralPath $launcherPath -Destination $namedSetupPath -Force
+    }
+    finally {
+        Remove-Item -LiteralPath $payloadPath -Force -ErrorAction SilentlyContinue
+    }
 }
