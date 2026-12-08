@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from update_gate import UpdateGate
 
@@ -75,6 +76,15 @@ class UpdateGateTests(unittest.TestCase):
 
 
 class DownloadProgressTests(unittest.TestCase):
+    def test_custom_install_and_fallback_package_paths(self):
+        from update_progress import package_directories
+
+        with patch("update_progress.sys.executable", "D:/Apps/Report/current/TempHumidityReport.exe"), \
+             patch.dict("update_progress.os.environ", {"LOCALAPPDATA": "C:/Users/Test/AppData/Local"}):
+            directories = package_directories("report.id")
+        self.assertEqual(directories[0], Path("D:/Apps/Report/packages"))
+        self.assertEqual(directories[1], Path("C:/Users/Test/AppData/Local/report.id/packages"))
+
     def test_bytes_drive_percent_speed_and_eta(self):
         from update_progress import DownloadProgress
 
@@ -92,6 +102,14 @@ class DownloadProgressTests(unittest.TestCase):
             now[0] = 2.0
             complete = progress.snapshot()
             self.assertEqual((complete["phase"], complete["percent"]), ("verifying", 100))
+
+    def test_already_cached_full_package_is_complete(self):
+        from update_progress import DownloadProgress
+
+        with TemporaryDirectory() as folder:
+            (Path(folder) / "app-2-full.nupkg").write_bytes(b"a" * 1024)
+            state = DownloadProgress("app-2-full.nupkg", 1024, [Path(folder)]).snapshot()
+            self.assertEqual((state["phase"], state["downloaded"]), ("verifying", 1024))
 
     def test_no_file_means_no_virtual_progress(self):
         from update_progress import DownloadProgress

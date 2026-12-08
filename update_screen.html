@@ -74,7 +74,8 @@
         $('capacity').textContent=bytes(state.downloaded)+' / '+bytes(state.total);
         $('speed').textContent=phase==='downloading'&&Number.isFinite(state.speed)?bytes(state.speed)+'/s':'—';
         $('eta').textContent=phase==='downloading'?duration(state.eta):'—';
-      }else if(phase==='checking'){$('percent').textContent='0%';$('fill').style.width='0%';$('capacity').textContent='— / —';$('speed').textContent='—';$('eta').textContent='—'}
+      }else if(phase==='checking'){$('percent').textContent='0%';$('fill').style.width='0%';$('track').setAttribute('aria-valuenow','0');$('capacity').textContent='— / —';$('speed').textContent='—';$('eta').textContent='—'}
+      if(phase==='error'){$('speed').textContent='—';$('eta').textContent='—'}
       const order=['downloading','verifying','installing'];const current=order.indexOf(phase);
       ['download','verify','install'].forEach((name,i)=>{const el=$('stage-'+name);el.classList.toggle('active',i===current);el.classList.toggle('done',current>i)});
     }

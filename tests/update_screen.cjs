@@ -40,4 +40,8 @@ assert.equal(node('track').classList.contains('downloading'), false);
 
 context.renderState({ phase: 'error', message: '失敗' });
 assert.equal(node('retry').disabled, false);
+assert.equal(node('speed').textContent, '—');
+assert.equal(node('eta').textContent, '—');
+context.renderState({ phase: 'checking' });
+assert.equal(node('track').attributes['aria-valuenow'], '0');
 console.log('PASS: update screen uses supplied progress and switches phases');
