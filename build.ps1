@@ -5,10 +5,12 @@ Set-Location -LiteralPath $PSScriptRoot
 
 node tests/report.cjs
 if ($LASTEXITCODE -ne 0) { throw 'HTML regression tests failed.' }
+node tests/update_screen.cjs
+if ($LASTEXITCODE -ne 0) { throw 'Update screen tests failed.' }
 python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw 'Python tests failed.' }
 
-python -m PyInstaller --noconfirm --clean --onedir --windowed --name TempHumidityReport --icon 'assets\Temperature_Humidity.ico' --add-data 'report.html;.' main.py
+python -m PyInstaller --noconfirm --clean --onedir --windowed --name TempHumidityReport --icon 'assets\Temperature_Humidity.ico' --add-data 'report.html;.' --add-data 'update_screen.html;.' main.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed.' }
 
 if ($Package) {

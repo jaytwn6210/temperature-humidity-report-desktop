@@ -55,6 +55,7 @@ jobs:
           $names = Get-ChildItem -Path 'dist\TempHumidityReport' -Recurse -File | Select-Object -ExpandProperty Name
           if ($names | Where-Object { $_ -match '\.(xlsx|xls|csv|pdf|docx)$' }) { throw 'Source data found in bundle.' }
           if (-not (Test-Path 'dist\TempHumidityReport\_internal\report.html')) { throw 'Report HTML missing from bundle.' }
+          if (-not (Test-Path 'dist\TempHumidityReport\_internal\update_screen.html')) { throw 'Update UI missing from bundle.' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release

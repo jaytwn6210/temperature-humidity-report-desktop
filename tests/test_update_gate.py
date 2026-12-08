@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 from update_gate import UpdateGate
 
@@ -9,6 +12,7 @@ class FakeManager:
         self.error = error
         self.downloaded = False
         self.applied = False
+        self.download_error = None
 
     def check_for_updates(self):
         if self.error:
@@ -17,42 +21,89 @@ class FakeManager:
 
     def download_updates(self, update, progress_callback=None):
         self.downloaded = True
-        if progress_callback:
-            progress_callback(50)
+        if self.download_error:
+            raise self.download_error
 
     def apply_updates_and_restart(self, update):
         self.applied = True
 
 
 class UpdateGateTests(unittest.TestCase):
+    @staticmethod
+    def update():
+        asset = SimpleNamespace(FileName="app-2-full.nupkg", Size=1024)
+        return SimpleNamespace(TargetFullRelease=asset)
+
     def make_gate(self, manager):
         statuses = []
         opened = []
-        gate = UpdateGate(lambda: manager, lambda msg, fail: statuses.append((msg, fail)),
-                          lambda: opened.append(True))
+        gate = UpdateGate(lambda: manager, statuses.append, lambda: opened.append(True))
         return gate, statuses, opened
 
     def test_current_version_opens_report(self):
         gate, statuses, opened = self.make_gate(FakeManager())
         gate._check()
         self.assertEqual(opened, [True])
-        self.assertFalse(statuses[-1][1])
+        self.assertEqual(statuses[0]["phase"], "checking")
 
     def test_check_failure_remains_locked(self):
         gate, statuses, opened = self.make_gate(FakeManager(error=OSError("offline")))
         gate._check()
         self.assertEqual(opened, [])
-        self.assertTrue(statuses[-1][1])
+        self.assertEqual(statuses[-1]["phase"], "error")
         self.assertFalse(gate._ready)
 
     def test_new_version_never_opens_old_report(self):
-        manager = FakeManager(update=object())
+        manager = FakeManager(update=self.update())
         gate, statuses, opened = self.make_gate(manager)
         gate._check()
         self.assertEqual(opened, [])
         self.assertTrue(manager.downloaded)
         self.assertTrue(manager.applied)
-        self.assertTrue(statuses[-1][1])  # Mock apply returns instead of exiting.
+        self.assertEqual([s["phase"] for s in statuses],
+                         ["checking", "downloading", "verifying", "installing", "error"])
+        # Mock apply returns instead of exiting; the old report never opens.
+
+    def test_download_failure_keeps_gate_locked(self):
+        manager = FakeManager(update=self.update())
+        manager.download_error = OSError("network failed")
+        gate, statuses, opened = self.make_gate(manager)
+        gate._check()
+        self.assertFalse(manager.applied)
+        self.assertEqual(opened, [])
+        self.assertEqual(statuses[-1]["phase"], "error")
+
+
+class DownloadProgressTests(unittest.TestCase):
+    def test_bytes_drive_percent_speed_and_eta(self):
+        from update_progress import DownloadProgress
+
+        with TemporaryDirectory() as folder:
+            now = [0.0]
+            target = Path(folder) / "app-2-full.partial"
+            progress = DownloadProgress("app-2-full.nupkg", 1024, [Path(folder)], lambda: now[0])
+            self.assertEqual(progress.snapshot()["percent"], 0)
+            target.write_bytes(b"a" * 256)
+            now[0] = 1.0
+            first = progress.snapshot()
+            self.assertEqual((first["downloaded"], first["percent"], first["eta"]), (256, 25, 3))
+            self.assertEqual(first["speed"], 256)
+            target.write_bytes(b"a" * 1024)
+            now[0] = 2.0
+            complete = progress.snapshot()
+            self.assertEqual((complete["phase"], complete["percent"]), ("verifying", 100))
+
+    def test_no_file_means_no_virtual_progress(self):
+        from update_progress import DownloadProgress
+
+        with TemporaryDirectory() as folder:
+            now = [0.0]
+            progress = DownloadProgress("app-2-full.nupkg", 1024, [Path(folder)], lambda: now[0])
+            progress.snapshot()
+            now[0] = 30
+            state = progress.snapshot()
+            self.assertEqual((state["downloaded"], state["percent"], state["speed"], state["eta"]),
+                             (0, 0, 0.0, None))
 
 
 if __name__ == "__main__":

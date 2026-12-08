@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>更新溫濕度分析報表</title>
+  <style>
+    :root{font-family:"Microsoft JhengHei","Segoe UI",sans-serif;color:#eaf7f7;background:#08111c}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 18% 8%,#144657 0,transparent 40%),radial-gradient(circle at 85% 90%,#15334a 0,transparent 45%),#08111c}
+    main{width:min(570px,calc(100% - 32px));padding:28px 32px;border:1px solid #6fc9d82e;border-radius:22px;background:linear-gradient(145deg,#112434ed,#0c1725f5);box-shadow:0 20px 60px #02091280,0 0 50px #42d8d90d}
+    .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .brand{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#cce6e9}
+    .brand-mark{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#1c5965;color:#8ef4e5;font-size:17px}
+    .tag{font:600 10px "Segoe UI",sans-serif;letter-spacing:.16em;color:#79c9ca;border:1px solid #4ba8ae55;border-radius:20px;padding:6px 10px}
+    .intro{display:flex;align-items:center;gap:18px}
+    .orb{width:56px;height:56px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;border:1px solid #67eddb72;background:radial-gradient(circle,#35c4b544,#132f3e 70%);box-shadow:0 0 22px #35d7bf42;position:relative}
+    .orb:before{content:"";position:absolute;inset:-6px;border:1px dashed #67eddb45;border-radius:50%;animation:orbit 9s linear infinite}
+    .orb svg{width:27px;height:27px;stroke:#8ff4e4;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    @keyframes orbit{to{transform:rotate(360deg)}}
+    h1{margin:0 0 5px;font-size:22px;font-weight:700;letter-spacing:.02em}
+    #status{margin:0;color:#a5bec6;font-size:13px;line-height:1.6;min-height:20px}
+    .progress-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:29px;margin-bottom:11px}
+    .progress-head span:first-child{font-size:12px;color:#92acb7;letter-spacing:.08em}
+    #percent{font:700 34px "Segoe UI",sans-serif;color:#e9fffa;font-variant-numeric:tabular-nums}
+    .track{height:12px;padding:2px;border:1px solid #488d9966;border-radius:99px;background:#07141e;overflow:hidden}
+    .fill{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#2cbea8,#59eed6);box-shadow:0 0 14px #4ee7ccaa;position:relative;overflow:hidden;transition:width .24s ease-out}
+    .fill:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#ffffff88 50%,transparent 80%);transform:translateX(-100%);animation:shimmer 1.8s linear infinite}
+    .track:not(.downloading) .fill:after{display:none}
+    @keyframes shimmer{to{transform:translateX(100%)}}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+    .metric{min-width:0;padding:13px 14px;border:1px solid #5596a129;border-radius:12px;background:#ffffff08}
+    .metric label{display:block;font-size:11px;color:#8ca9b3;margin-bottom:6px}
+    .metric strong{font:600 15px "Segoe UI","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .stages{display:flex;gap:7px;margin-top:24px}
+    .stage{flex:1;display:flex;align-items:center;gap:7px;color:#6f8b98;font-size:11px}
+    .stage:before{content:"";width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#41606b}
+    .stage.active{color:#bdf8ed}.stage.active:before{background:#5de5c8;box-shadow:0 0 10px #54ebcb}
+    .stage.done{color:#7cbaa9}.stage.done:before{background:#459b84}
+    footer{display:flex;justify-content:space-between;align-items:center;margin-top:23px;padding-top:15px;border-top:1px solid #79a4ae25;color:#7895a0;font-size:11px}
+    .actions{display:flex;gap:8px}button{border:1px solid #5b9aa24d;border-radius:8px;padding:7px 13px;color:#cce5e8;background:#ffffff0b;font:inherit;cursor:pointer}button:hover{background:#ffffff1b}button:disabled{display:none}#retry{background:#2aa994;color:#041a1e;border-color:#2aa994;font-weight:700}
+    @media(max-width:550px){main{padding:22px}.metrics{gap:6px}.metric{padding:10px}.metric strong{font-size:12px}}
+    @media(prefers-reduced-motion:reduce){.fill,.orb:before,.fill:after{animation:none;transition:none}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><div class="brand"><div class="brand-mark">↗</div><span>溫濕度分析報表</span></div><span class="tag">SYSTEM UPDATE</span></div>
+    <div class="intro"><div class="orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18v-6m5 6V7m5 11v-8m5 8V5"/><path d="M3 20h18"/></svg></div><div><h1 id="title">正在檢查更新</h1><p id="status" role="status" aria-live="polite">正在連線確認最新版本…</p></div></div>
+    <div class="progress-head"><span>下載進度</span><span id="percent">0%</span></div>
+    <div id="track" class="track" role="progressbar" aria-label="更新下載進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill" class="fill"></div></div>
+    <div class="metrics">
+      <div class="metric"><label>已下載 / 總容量</label><strong id="capacity">— / —</strong></div>
+      <div class="metric"><label>下載速度</label><strong id="speed">—</strong></div>
+      <div class="metric"><label>預估剩餘時間</label><strong id="eta">—</strong></div>
+    </div>
+    <div class="stages" aria-label="更新階段"><div class="stage" id="stage-download">下載檔案</div><div class="stage" id="stage-verify">檔案驗證</div><div class="stage" id="stage-install">安裝更新</div></div>
+    <footer><span>下載與驗證期間請保持網路連線</span><div class="actions"><button id="retry" disabled onclick="window.pywebview.api.retry()">重試</button><button onclick="window.pywebview.api.close()">關閉</button></div></footer>
+  </main>
+  <script>
+    const $=id=>document.getElementById(id);
+    function bytes(n){if(!Number.isFinite(n)||n<0)return '—';if(n<1024)return n+' B';const u=['KB','MB','GB'];let v=n/1024,i=0;while(v>=1024&&i<u.length-1){v/=1024;i++}return v.toFixed(v>=100?0:1)+' '+u[i]}
+    function duration(s){if(!Number.isFinite(s)||s<0)return '—';if(s<60)return Math.ceil(s)+' 秒';const m=Math.ceil(s/60);return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+m%60+' 分鐘'}
+    function renderState(state){
+      const phase=state.phase||'checking';
+      const messages={checking:['正在檢查更新','正在連線確認最新版本…'],downloading:['正在下載更新','根據實際下載量即時更新進度'],verifying:['正在驗證檔案','確認更新檔完整性…'],installing:['正在安裝更新','完成後將自動重新啟動程式'],error:['更新未完成',state.message||'請重試或關閉程式']};
+      const copy=messages[phase]||messages.checking;
+      $('title').textContent=copy[0];$('status').textContent=copy[1];
+      $('retry').disabled=phase!=='error';
+      $('track').classList.toggle('downloading',phase==='downloading');
+      if(Number.isFinite(state.total)&&state.total>0){
+        const pct=Math.max(0,Math.min(100,Number(state.percent)||0));
+        $('percent').textContent=pct+'%';$('fill').style.width=pct+'%';$('track').setAttribute('aria-valuenow',String(pct));
+        $('capacity').textContent=bytes(state.downloaded)+' / '+bytes(state.total);
+        $('speed').textContent=phase==='downloading'&&Number.isFinite(state.speed)?bytes(state.speed)+'/s':'—';
+        $('eta').textContent=phase==='downloading'?duration(state.eta):'—';
+      }else if(phase==='checking'){$('percent').textContent='0%';$('fill').style.width='0%';$('capacity').textContent='— / —';$('speed').textContent='—';$('eta').textContent='—'}
+      const order=['downloading','verifying','installing'];const current=order.indexOf(phase);
+      ['download','verify','install'].forEach((name,i)=>{const el=$('stage-'+name);el.classList.toggle('active',i===current);el.classList.toggle('done',current>i)});
+    }
+  </script>
+</body>
+</html>
